@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>...</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #9aa3ab;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    font-family: 'Arial Black', Impact, sans-serif;
+  }
+
+  /* --- 浸食する闇 --- */
+  #vignette {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: radial-gradient(circle at center, transparent 10%, rgba(5, 8, 12, 0.95) 85%);
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  #fog {
+    position: fixed;
+    top: -50%; left: -50%; width: 200%; height: 200%;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0.2;
+    background-color: #ffffff; 
+    filter: url(#noise-filter);
+    animation: fog-drift 30s linear infinite;
+  }
+
+  @keyframes fog-drift {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(5%, 5%) scale(1.1); }
+    100% { transform: translate(0, 0) scale(1); }
+  }
+
+  /* 謎の空間 */
+  #void {
+    display: flex;
+    gap: 25px;
+    z-index: 10;
+  }
+
+  /* 石のダイヤル */
+  .dial {
+    width: 90px;
+    height: 90px;
+    border: 4px solid #5a646e;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    background-color: #d1d8de;
+    transition: all 0.5s ease;
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.2), 0 5px 20px rgba(0,0,0,0.5);
+  }
+
+  .dial.locked {
+    border-color: #00d2ff;
+    background-color: #08141f; 
+    box-shadow: 0 0 15px rgba(0, 210, 255, 0.4), inset 0 0 15px rgba(0, 210, 255, 0.2);
+    cursor: default;
+  }
+
+  .glyph {
+    position: relative;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    filter: drop-shadow(0px 2px 3px rgba(0,0,0,0.4));
+  }
+
+  .dial.locked .glyph {
+    filter: drop-shadow(0 0 6px #00d2ff) drop-shadow(0 0 12px rgba(0, 210, 255, 0.6));
+  }
+
+  /* 図形描画 */
+  .g { width: 50px; height: 50px; }
+  .g::before {
+    content: ''; position: absolute; width: 100%; height: 100%;
+    border: 8px solid #2d343b; border-radius: 50%;
+    border-right-color: transparent !important; border-bottom-color: transparent !important;
+    transform: rotate(45deg); box-sizing: border-box;
+  }
+  .g::after {
+    content: ''; position: absolute; width: 25px; height: 8px;
+    background-color: #2d343b; top: 25px; left: 25px;
+  }
+
+  .a { width: 50px; height: 50px; }
+  .a::before {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    border-bottom: 50px solid #2d343b; border-left: 25px solid transparent; border-right: 25px solid transparent;
+    background-color: transparent !important;
+  }
+  .a::after {
+    content: ''; position: absolute; width: 20px; height: 8px;
+    background-color: #d1d8de; top: 35px; left: 15px;
+  }
+  .locked .a::after { background-color: #08141f !important; }
+
+  .p { width: 40px; height: 50px; }
+  .p::before {
+    content: ''; position: absolute; width: 8px; height: 50px;
+    background-color: #2d343b; left: 5px;
+  }
+  .p::after {
+    content: ''; position: absolute; width: 25px; height: 20px;
+    border: 8px solid #2d343b; border-radius: 0 15px 15px 0;
+    border-left: none !important; top: 0; left: 13px;
+    background-color: transparent !important;
+  }
+
+  /* --- 完成時空間 --- */
+  body.completed { background-color: #000; }
+  body.completed #fog, body.completed #vignette, body.completed #void { display: none; }
+
+  /* --- 強制横一列コンテナ --- */
+  #truth {
+    display: none; 
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 95vw; 
+    justify-content: center;
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    z-index: 100;
+  }
+
+  body.completed #truth { display: flex; }
+
+  /* --- ★改良：限界突破の爆光レインボーネオン --- */
+  .char {
+    display: inline-block;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: opacity 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    
+    font-size: 24vw; /* 視認性向上のため限界まで拡大 */
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 1vw;
+    white-space: nowrap;
+
+    /* 超高輝度ネオン・レインボーグラデーション */
+    background: linear-gradient(
+      90deg, #ff1a75, #ffb300, #1aff8c, #00d9ff, #cc1aff, #ff1a75
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    color: transparent;
+    
+    /* 何重ものドロップシャドウを重ねて圧倒的な眩しさを実現 */
+    filter: 
+      drop-shadow(0 0 8px rgba(255, 255, 255, 0.9))
+      drop-shadow(0 0 20px rgba(0, 217, 255, 0.9)) 
+      drop-shadow(0 0 40px rgba(255, 26, 117, 0.9))
+      drop-shadow(0 0 70px rgba(255, 255, 255, 0.4));
+      
+    animation: neon-rainbow-flow 2s linear infinite;
+  }
+
+  /* 出現時の激しいフェスティバル振動 */
+  .char.visible {
+    opacity: 1;
+    transform: scale(1);
+    animation: neon-rainbow-flow 2s linear infinite, crab-rave-dance 0.12s infinite linear;
+  }
+
+  @keyframes neon-rainbow-flow {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
+  @keyframes crab-rave-dance {
+    0% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(-3px, 3px) scale(1.02); }
+    50% { transform: translate(3px, -2px) scale(0.98); }
+    75% { transform: translate(-2px, -3px) scale(1.01); }
+    100% { transform: translate(0, 0) scale(1); }
+  }
+</style>
+</head>
+<body>
+
+  <svg width="0" height="0" style="position: absolute;">
+    <filter id="noise-filter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" result="noise" />
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" in="noise" />
+    </filter>
+  </svg>
+
+  <div id="vignette"></div>
+  <div id="fog"></div>
+
+  <div id="void">
+    <div class="dial" onclick="rotate(this, 0)" data-rot="1">
+      <div class="glyph g" style="transform: rotate(90deg)"></div>
+    </div>
+    <div class="dial" onclick="rotate(this, 1)" data-rot="2">
+      <div class="glyph a" style="transform: rotate(180deg)"></div>
+    </div>
+    <div class="dial" onclick="rotate(this, 2)" data-rot="3">
+      <div class="glyph p" style="transform: rotate(270deg)"></div>
+    </div>
+  </div>
+
+  <div id="truth">
+    <span class="char">G</span>
+    <span class="char">A</span>
+    <span class="char">P</span>
+  </div>
+
+  <script>
+    const rotations = [1, 2, 3];
+    let audioCtx = null;
+    
+    // シーケンサー用変数
+    let isPlaying = false;
+    let tempo = 125; // Crab RaveのBPM
+    let current16thNote = 0;
+    let nextNoteTime = 0.0;
+    let timerId = null;
+
+    // Crab Rave メインリフ（16分音符の配列）
+    const crabRaveMelody = [
+      "D5", "B4", "G4", null, "G4", "G4", "A4", "B4",
+      "C5", "A4", "F#4", null, "F#4", "F#4", "G4", "A4",
+      "B4", "G4", "D4", null, "D4", "D4", "E4", "F#4",
+      "G4", "D4", "G4", "A4", "B4", "C5", "D5", null
+    ];
+
+    const freqs = {
+      "D4": 293.66, "E4": 329.63, "F#4": 369.99, "G4": 392.00, "A4": 440.00, "B4": 493.88,
+      "C5": 523.25, "D5": 587.33, "E5": 659.25, "F#5": 739.99
+    };
+
+    function playStoneSound() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const bufferSize = audioCtx.sampleRate * 0.15;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+      const noiseSource = audioCtx.createBufferSource();
+      noiseSource.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass'; filter.frequency.value = 300; 
+      const gainNode = audioCtx.createGain();
+      gainNode.gain.setValueAtTime(0.4, audioCtx.currentTime); 
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+
+      noiseSource.connect(filter); filter.connect(gainNode); gainNode.connect(audioCtx.destination);
+      noiseSource.start();
+    }
+
+    // ★電子音シンセサイザー：4つ打ち重低音キック
+    function playKick(time) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(150, time);
+      osc.frequency.exponentialRampToValueAtTime(40, time + 0.12);
+      gain.gain.setValueAtTime(0.7, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(time); osc.stop(time + 0.15);
+    }
+
+    // ★電子音シンセサイザー：Crab Raveリードサウンド
+    function playSynth(note, time) {
+      if (!freqs[note]) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      
+      osc.type = 'sawtooth'; // トロピカルなダンスシンセを再現するノコギリ波
+      osc.frequency.setValueAtTime(freqs[note], time);
+      
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1800, time); // 耳が痛くならない絶妙な明るさにフィルター調整
+      
+      // 歯切れのいいアタック感とリリース
+      gain.gain.setValueAtTime(0.18, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+      
+      osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(time); osc.stop(time + 0.1);
+    }
+
+    // シーケンサーループ（高精度ウェブオーディオスケジューリング）
+    function scheduler() {
+      while (nextNoteTime < audioCtx.currentTime + 0.1) {
+        // 4つ打ちビート (1拍ごと = 4ステップごと)
+        if (current16thNote % 4 === 0) playKick(nextNoteTime);
+        
+        // メロディのトリガー
+        const note = crabRaveMelody[current16thNote];
+        if (note) playSynth(note, nextNoteTime);
+        
+        // 次のノートへ進む
+        const secondsPerBeat = 60.0 / tempo;
+        nextNoteTime += 0.25 * secondsPerBeat; 
+        current16thNote = (current16thNote + 1) % crabRaveMelody.length;
+      }
+      timerId = setTimeout(scheduler, 25);
+    }
+
+    function rotate(element, index) {
+      if (element.classList.contains('locked') || document.body.classList.contains('completed')) return;
+      playStoneSound();
+      
+      rotations[index] = (rotations[index] + 1) % 4;
+      const glyph = element.querySelector('.glyph');
+      glyph.style.transform = `rotate(${rotations[index] * 90}deg)`;
+      
+      if (rotations[index] === 0) element.classList.add('locked');
+      checkCompletion();
+    }
+
+    function checkCompletion() {
+      if (rotations.every(r => r === 0)) {
+        // 最後のクリックの瞬間（ユーザー操作のコンテキスト内）でオーディオを100%確定起動
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        
+        // Crab Rave シンセサイザー起動
+        nextNoteTime = audioCtx.currentTime + 0.1;
+        scheduler();
+
+        setTimeout(() => {
+          document.body.classList.add('completed');
+          revealChars(); 
+        }, 800); 
+      }
+    }
+
+    async function revealChars() {
+      await new Promise(r => setTimeout(r, 400)); 
+      const chars = document.querySelectorAll('.char');
+      for (let i = 0; i < chars.length; i++) {
+        chars[i].classList.add('visible');
+        await new Promise(r => setTimeout(r, 450)); // リズムに合わせて気持ちよく出てくる間隔
+      }
+    }
+  </script>
+</body>
+</html>
